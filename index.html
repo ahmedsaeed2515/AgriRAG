@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriRAG Pro V5 | المساعد الزراعي الذكي</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface2: #1c2128;
+            --border: #30363d;
+            --green: #3fb950;
+            --green-dim: #196c2e;
+            --green-glow: rgba(63,185,80,0.15);
+            --amber: #d29922;
+            --blue: #58a6ff;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --text-subtle: #484f58;
+            --user-bubble: #1c2128;
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* =============== SIDEBAR =============== */
+        .sidebar {
+            width: 260px;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 28px 20px;
+            flex-shrink: 0;
+        }
+
+        .logo-wrap {
+            margin-bottom: 28px;
+        }
+
+        .logo-text {
+            font-family: 'Space Mono', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--green);
+            letter-spacing: -0.5px;
+            text-shadow: 0 0 20px rgba(63,185,80,0.4);
+        }
+
+        .logo-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .version-badge {
+            display: inline-block;
+            background: var(--green-dim);
+            color: var(--green);
+            font-size: 10px;
+            font-family: 'Space Mono', monospace;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin-top: 6px;
+            border: 1px solid var(--green-dim);
+        }
+
+        .sidebar-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.7;
+            border-top: 1px solid var(--border);
+            padding-top: 20px;
+            margin-top: 4px;
+        }
+
+        .stats-block {
+            margin-top: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .stat-item {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-icon { font-size: 18px; }
+
+        .stat-label { font-size: 11px; color: var(--text-muted); }
+        .stat-value { font-size: 14px; font-weight: 600; color: var(--text); font-family: 'Space Mono', monospace; }
+
+        .status-dot {
+            width: 8px; height: 8px;
+            background: var(--green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(63,185,80,0.5); }
+            50% { box-shadow: 0 0 0 6px rgba(63,185,80,0); }
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            font-size: 11px;
+            color: var(--text-subtle);
+            font-family: 'Space Mono', monospace;
+            line-height: 1.6;
+        }
+
+        /* =============== MAIN =============== */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        /* Header */
+        .chat-header {
+            padding: 18px 28px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--surface);
+        }
+
+        .header-icon {
+            width: 36px; height: 36px;
+            background: linear-gradient(135deg, #3fb950, #58a6ff);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .header-title { font-size: 16px; font-weight: 600; }
+        .header-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        .model-chip {
+            margin-right: auto;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-family: 'Space Mono', monospace;
+        }
+
+        /* Chat window */
+        #chat-window {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            scroll-behavior: smooth;
+        }
+
+        #chat-window::-webkit-scrollbar { width: 4px; }
+        #chat-window::-webkit-scrollbar-track { background: transparent; }
+        #chat-window::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        .msg-row {
+            display: flex;
+            gap: 14px;
+            max-width: 820px;
+            width: 100%;
+            animation: msgIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(16px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .msg-row.user { flex-direction: row-reverse; margin-right: auto; }
+        .msg-row.ai { margin-left: auto; }
+
+        .avatar {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .avatar.ai-av {
+            background: linear-gradient(135deg, #3fb950 0%, #58a6ff 100%);
+            box-shadow: 0 0 16px rgba(63,185,80,0.3);
+        }
+
+        .avatar.user-av {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        .bubble {
+            padding: 14px 18px;
+            border-radius: var(--radius);
+            font-size: 14.5px;
+            line-height: 1.75;
+            max-width: 75%;
+        }
+
+        .bubble.ai-bubble {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius) var(--radius) var(--radius) 4px;
+            position: relative;
+        }
+
+        .bubble.user-bubble {
+            background: var(--user-bubble);
+            border: 1px solid var(--border);
+            border-radius: var(--radius) var(--radius) 4px var(--radius);
+            color: var(--text);
+        }
+
+        /* Typing animation */
+        .typing-bubble {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius) var(--radius) var(--radius) 4px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .typing-dots span {
+            width: 7px; height: 7px;
+            background: var(--green);
+            border-radius: 50%;
+            animation: dot-bounce 1.2s infinite ease-in-out;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes dot-bounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1.1); opacity: 1; }
+        }
+
+        .typing-text {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-family: 'Space Mono', monospace;
+        }
+
+        /* Streaming text cursor */
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background: var(--green);
+            margin-right: 2px;
+            vertical-align: middle;
+            animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Source tags */
+        .source-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+
+        .source-tag {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: 'Space Mono', monospace;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        .source-tag.plant { color: var(--green); border-color: var(--green-dim); }
+        .source-tag.kisan { color: var(--amber); border-color: #4a3200; }
+        .source-tag.sarthi { color: var(--blue); border-color: #1f3a5f; }
+
+        /* =============== FOOTER =============== */
+        .footer {
+            padding: 16px 28px 24px;
+            background: var(--bg);
+            border-top: 1px solid var(--border);
+        }
+
+        /* Quick chips */
+        .chips-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .chip {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .chip:hover {
+            border-color: var(--green);
+            color: var(--green);
+            background: var(--green-glow);
+            transform: translateY(-1px);
+        }
+
+        .chip:active { transform: scale(0.97); }
+
+        /* Input */
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .input-wrap {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            padding: 4px 6px 4px 16px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-wrap:focus-within {
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px var(--green-glow);
+        }
+
+        #user-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'IBM Plex Sans Arabic', sans-serif;
+            padding: 10px 0;
+            direction: auto;
+        }
+
+        #user-input::placeholder { color: var(--text-subtle); }
+
+        .send-btn {
+            background: var(--green);
+            color: #0d1117;
+            border: none;
+            border-radius: 10px;
+            width: 42px; height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover {
+            background: #4cca5d;
+            transform: scale(1.05);
+            box-shadow: 0 0 16px rgba(63,185,80,0.4);
+        }
+
+        .send-btn:active { transform: scale(0.96); }
+        .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        .footer-note {
+            font-size: 11px;
+            text-align: center;
+            color: var(--text-subtle);
+            margin-top: 10px;
+            font-family: 'Space Mono', monospace;
+        }
+
+        /* Welcome screen */
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            gap: 16px;
+            text-align: center;
+            padding: 40px;
+            animation: fadeUp 0.6s ease both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-icon {
+            font-size: 56px;
+            filter: drop-shadow(0 0 20px rgba(63,185,80,0.4));
+        }
+
+        .welcome-title {
+            font-size: 26px;
+            font-weight: 600;
+            background: linear-gradient(90deg, #3fb950, #58a6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .welcome-sub { font-size: 14px; color: var(--text-muted); max-width: 420px; line-height: 1.7; }
+
+        /* Bold/list formatting inside bubbles */
+        .bubble strong { color: var(--green); }
+        .bubble ul, .bubble ol { padding-right: 20px; margin: 8px 0; }
+        .bubble li { margin-bottom: 4px; }
+        .bubble h3, .bubble h4 { color: var(--blue); margin: 10px 0 6px; }
+        .bubble code {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            color: var(--amber);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        /* Responsive */
+        @media (max-width: 700px) {
+            .sidebar { display: none; }
+            #chat-window { padding: 20px 14px; }
+            .footer { padding: 12px 14px 18px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ====== SIDEBAR ====== -->
+<div class="sidebar">
+    <div class="logo-wrap">
+        <div class="logo-text">AgriRAG</div>
+        <div class="logo-sub">by BrandCode Corp.</div>
+        <span class="version-badge">v5.0 · MULTILINGUAL</span>
+    </div>
+
+    <p class="sidebar-desc">
+        مساعد زراعي ذكي يبحث في مصادر عالمية بلغتك. يدعم 100+ لغة ويرد بلغة سؤالك.
+    </p>
+
+    <div class="stats-block">
+        <div class="stat-item">
+            <span class="stat-icon">🌿</span>
+            <div>
+                <div class="stat-label">قاعدة البيانات</div>
+                <div class="stat-value">3 مصادر عالمية</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <span class="stat-icon">🧠</span>
+            <div>
+                <div class="stat-label">نموذج الذكاء</div>
+                <div class="stat-value">Qwen 2.5-7B</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="status-dot"></div>
+            <div>
+                <div class="stat-label">حالة السيرفر</div>
+                <div class="stat-value" style="color: var(--green);">متصل ✓</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-footer">
+        <div>© 2026 BrandCode Corp.</div>
+        <div style="margin-top:4px; color: var(--text-subtle);">المطور: أحمد سعيد</div>
+    </div>
+</div>
+
+<!-- ====== MAIN ====== -->
+<div class="main">
+    <div class="chat-header">
+        <div class="header-icon">🌾</div>
+        <div>
+            <div class="header-title">AgriRAG Pro</div>
+            <div class="header-sub">خبير زراعي ذكي متعدد اللغات</div>
+        </div>
+        <div class="model-chip">RAG · V5</div>
+    </div>
+
+    <div id="chat-window">
+        <!-- Welcome screen shown initially -->
+        <div id="welcome" class="welcome-screen">
+            <div class="welcome-icon">🌾</div>
+            <div class="welcome-title">مرحباً بك في AgriRAG Pro V5</div>
+            <div class="welcome-sub">
+                اسألني عن أي محصول أو مرض نباتي بأي لغة في العالم، وسأبحث في مصادر علمية عالمية وأجيبك بلغتك.
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="chips-row">
+            <button class="chip" onclick="ask('كيف أعالج مرض تبقع أوراق الطماطم؟')">🇪🇬 عربي</button>
+            <button class="chip" onclick="ask('What is the treatment for tomato leaf blight?')">🇺🇸 English</button>
+            <button class="chip" onclick="ask('गेहूं की पीला रतुआ का इलाज क्या है?')">🇮🇳 हिंदी</button>
+            <button class="chip" onclick="ask('Quels traitements pour la rouille du blé?')">🇫🇷 Français</button>
+            <button class="chip" onclick="ask('如何防治柑橘黄龙病？')">🇨🇳 中文</button>
+            <button class="chip" onclick="ask('¿Cómo tratar el tizón tardío de la papa?')">🇪🇸 Español</button>
+        </div>
+
+        <div class="input-row">
+            <div class="input-wrap">
+                <input
+                    type="text"
+                    id="user-input"
+                    placeholder="اسأل عن أي محصول أو مرض بأي لغة..."
+                    onkeypress="if(event.key==='Enter') sendMessage()"
+                    autocomplete="off"
+                />
+            </div>
+            <button class="send-btn" id="send-btn" onclick="sendMessage()" title="إرسال">
+                ↑
+            </button>
+        </div>
+        <div class="footer-note">نظام تجريبي · SARTHI · KisanVaani · Plant_Diseases_QA</div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "https://ahmedsaeed2515-agrirag-api.hf.space/ask";
+    let chatHistory = [];
+    let isTyping = false;
+
+    // ---- Remove welcome screen on first message ----
+    function removeWelcome() {
+        const w = document.getElementById('welcome');
+        if (w) w.remove();
+    }
+
+    // ---- Append user message ----
+    function appendUser(text) {
+        removeWelcome();
+        const row = document.createElement('div');
+        row.className = 'msg-row user';
+        row.innerHTML = `
+            <div class="avatar user-av">👤</div>
+            <div class="bubble user-bubble">${escapeHtml(text)}</div>
+        `;
+        document.getElementById('chat-window').appendChild(row);
+        scrollDown();
+    }
+
+    // ---- Show typing indicator ----
+    function showTyping() {
+        removeWelcome();
+        const row = document.createElement('div');
+        row.className = 'msg-row ai';
+        row.id = 'typing-row';
+        row.innerHTML = `
+            <div class="avatar ai-av">🌿</div>
+            <div class="typing-bubble">
+                <div class="typing-dots">
+                    <span></span><span></span><span></span>
+                </div>
+                <div class="typing-text">جاري البحث في قواعد البيانات...</div>
+            </div>
+        `;
+        document.getElementById('chat-window').appendChild(row);
+        scrollDown();
+    }
+
+    function hideTyping() {
+        const t = document.getElementById('typing-row');
+        if (t) t.remove();
+    }
+
+    // ---- Typewriter effect for AI answer ----
+    function typewriterAppend(text, sources) {
+        const row = document.createElement('div');
+        row.className = 'msg-row ai';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble ai-bubble';
+
+        const textNode = document.createElement('span');
+        const cursor = document.createElement('span');
+        cursor.className = 'cursor';
+
+        bubble.appendChild(textNode);
+        bubble.appendChild(cursor);
+
+        row.innerHTML = '';
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar ai-av';
+        avatar.textContent = '🌿';
+
+        row.appendChild(avatar);
+        row.appendChild(bubble);
+        document.getElementById('chat-window').appendChild(row);
+        scrollDown();
+
+        // Format text (bold, lists, headers)
+        const formatted = formatText(text);
+
+        // Animate character by character
+        let i = 0;
+        const chars = [...formatted]; // supports emoji/unicode
+        const speed = 8; // ms per char
+        let buffer = '';
+
+        function tick() {
+            const chunk = Math.min(4, chars.length - i); // write 4 chars at a time for speed
+            for (let c = 0; c < chunk; c++) {
+                buffer += chars[i] || '';
+                i++;
+            }
+            textNode.innerHTML = buffer;
+            scrollDown();
+
+            if (i < chars.length) {
+                setTimeout(tick, speed);
+            } else {
+                // Done — remove cursor, add sources
+                cursor.remove();
+                if (sources && sources.length > 0) {
+                    const tagsDiv = buildSourceTags(sources);
+                    bubble.appendChild(tagsDiv);
+                }
+            }
+        }
+
+        tick();
+    }
+
+    // ---- Source tags ----
+    function buildSourceTags(sources) {
+        const div = document.createElement('div');
+        div.className = 'source-tags';
+        const seen = new Set();
+        sources.forEach(meta => {
+            const src = meta.source || 'Unknown';
+            if (seen.has(src)) return;
+            seen.add(src);
+            const tag = document.createElement('span');
+            tag.className = 'source-tag ' + getSourceClass(src);
+            tag.textContent = '📌 ' + src;
+            div.appendChild(tag);
+        });
+        return div;
+    }
+
+    function getSourceClass(src) {
+        if (src.includes('Plant')) return 'plant';
+        if (src.includes('Kisan')) return 'kisan';
+        if (src.includes('SARTHI')) return 'sarthi';
+        return '';
+    }
+
+    // ---- Format markdown-like text ----
+    function formatText(text) {
+        return text
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/^### (.+)$/gm, '<h4>$1</h4>')
+            .replace(/^## (.+)$/gm, '<h3>$1</h3>')
+            .replace(/^- (.+)$/gm, '<li>$1</li>')
+            .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+            .replace(/\n/g, '<br>');
+    }
+
+    // ---- Escape HTML ----
+    function escapeHtml(t) {
+        return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function scrollDown() {
+        const cw = document.getElementById('chat-window');
+        cw.scrollTop = cw.scrollHeight;
+    }
+
+    // ---- Send message ----
+    async function sendMessage() {
+        if (isTyping) return;
+        const input = document.getElementById('user-input');
+        const question = input.value.trim();
+        if (!question) return;
+
+        input.value = '';
+        isTyping = true;
+        document.getElementById('send-btn').disabled = true;
+
+        appendUser(question);
+        showTyping();
+
+        chatHistory.push({ role: "user", content: question });
+
+        try {
+            const res = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    question: question,
+                    history: chatHistory.slice(-8),
+                    top_k: 8
+                })
+            });
+
+            const data = await res.json();
+            hideTyping();
+
+            const answer = data.answer || "عذراً، لم أتمكن من الحصول على إجابة.";
+            const sources = data.sources_used || data.sources || [];
+
+            chatHistory.push({ role: "assistant", content: answer });
+
+            typewriterAppend(answer, sources);
+
+        } catch (err) {
+            hideTyping();
+            typewriterAppend(
+                "⚠️ **خطأ في الاتصال**\n\nتأكد أن السيرفر في حالة **Public & Running** على Hugging Face Spaces.",
+                []
+            );
+            chatHistory.pop(); // remove failed user message from history
+        } finally {
+            isTyping = false;
+            document.getElementById('send-btn').disabled = false;
+            input.focus();
+        }
+    }
+
+    function ask(text) {
+        document.getElementById('user-input').value = text;
+        sendMessage();
+    }
+
+    // Focus on load
+    window.onload = () => document.getElementById('user-input').focus();
+</script>
+
+</body>
+</html>
